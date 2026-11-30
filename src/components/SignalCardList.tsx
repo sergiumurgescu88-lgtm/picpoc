@@ -42,12 +42,12 @@ export function SignalCardList({
   
   useEffect(() => {
     const recentClosed = signals.find(
-      (s) => (s.status === 'SL_HIT' || s.exitReason === 'MANUAL_CLOSE') && s.closedAt && (Date.now() - s.closedAt < 3600000)
+      (s) => (s.status === 'SL_HIT' || s.exitReason === 'MANUAL_CLOSE') && s.closedAt && (Date.now() - s.closedAt < 1800000)
     );
     
     if (recentClosed && recentClosed.closedAt) {
       const elapsed = Date.now() - recentClosed.closedAt;
-      const remaining = Math.max(0, 3600000 - elapsed);
+      const remaining = Math.max(0, 1800000 - elapsed);
       setCooldownSeconds(Math.ceil(remaining / 1000));
       setCooldownReason(recentClosed.status === 'SL_HIT' ? 'Stop Loss' : 'Inchidere Manuala');
     } else {
@@ -58,7 +58,7 @@ export function SignalCardList({
     const interval = setInterval(() => {
       if (recentClosed && recentClosed.closedAt) {
         const elapsed = Date.now() - recentClosed.closedAt;
-        const remaining = Math.max(0, 3600000 - elapsed);
+        const remaining = Math.max(0, 1800000 - elapsed);
         setCooldownSeconds(Math.ceil(remaining / 1000));
       }
     }, 1000);

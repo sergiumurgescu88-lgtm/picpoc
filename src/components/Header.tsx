@@ -1,6 +1,6 @@
 import { Loader2, Radar } from 'lucide-react';
 
-export type ActiveTab = 'terminal' | 'analysis' | 'resolution' | 'risk' | 'alerts';
+export type ActiveTab = 'terminal' | 'analysis' | 'resolution' | 'risk' | 'alerts' | 'backtest';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -15,6 +15,7 @@ const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
   { id: 'resolution', label: 'Rezoluție Semnale' },
   { id: 'risk', label: 'Jurnal & Risc' },
   { id: 'alerts', label: 'Alerte & Securitate' },
+  { id: 'backtest', label: 'Backtest & Performanță' },
 ];
 
 export function Header({ activeTab, onSelectTab, onScan, isScanning }: HeaderProps) {

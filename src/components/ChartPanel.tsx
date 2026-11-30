@@ -178,7 +178,7 @@ export function ChartPanel({
   useEffect(() => {
     if (!candleSeriesRef.current || candles.length === 0) return;
 
-    const sortedCandles = [...candles].sort((a, b) => a.time - b.time);
+    const sortedCandles = [...candles].sort((a, b) => a.time - b.time).filter((c, i, a) => i === 0 || a[i-1].time !== c.time);
     candleSeriesRef.current.setData(
       sortedCandles.map((c) => ({
         time: c.time as UTCTimestamp,

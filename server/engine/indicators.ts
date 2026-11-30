@@ -149,6 +149,7 @@ export function computeTechnicalIndicators(
   candles: Candle[],
   timeframe: Timeframe
 ): TechnicalIndicators {
+  if (!candles || candles.length === 0) throw new Error("No candles provided");
   const closes = candles.map((c) => c.close);
   const lastCandle = candles[candles.length - 1];
   const price = round2(lastCandle.close);

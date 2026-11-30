@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertsSecurityView } from './components/AlertsSecurityView';
+import { BacktestPerformancePanel } from './components/BacktestPerformancePanel';
 import { ChartPanel } from './components/ChartPanel';
 import { CorrelationMatrix } from './components/CorrelationMatrix';
 import { ActiveTab, Header } from './components/Header';
@@ -10,6 +11,7 @@ import { RiskCalculatorPanel } from './components/RiskCalculatorPanel';
 import { SignalCardList } from './components/SignalCardList';
 import { SignalResolutionPanel } from './components/SignalResolutionPanel';
 import { TechnicalAnalysisPanel } from './components/TechnicalAnalysisPanel';
+import { COTPanel } from './components/COTPanel';
 import { VolatilityHeatmap } from './components/VolatilityHeatmap';
 import { WorkspaceToolbar } from './components/WorkspaceToolbar';
 import { StrategyStatusBanner } from './components/StrategyStatusBanner';
@@ -131,6 +133,7 @@ export default function App() {
               </div>
 
               <div className="xl:col-span-4 space-y-6">
+                <COTPanel symbol="gold" />
                 <MarketSentimentIndicator timeframe={timeframe} />
                 <SignalCardList
                   signals={signals}
@@ -171,6 +174,8 @@ export default function App() {
             currentPrice={tick?.mid ?? null}
           />
         )}
+
+        {activeTab === 'backtest' && <BacktestPerformancePanel />}
 
         {activeTab === 'alerts' && (
           <AlertsSecurityView

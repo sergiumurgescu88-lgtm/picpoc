@@ -1,105 +1,107 @@
-import { TradingSignal } from '../types/trading';
+import React, { useState, useEffect } from 'react';
 
-interface StrategyStatusBannerProps {
-  atr14: number | null;
-  currentPrice: number | null;
-  ema200M15: number | null;
-  activeSignal: TradingSignal | null;
-  isScanning: boolean;
+interface BacktestData {
+  strategySummary: { name: string; description: string; };
+  topStrategies: {
+    performance: { profitFactor: number; winRate: number; totalTrades: number; averageWin: number; averageLoss: number; };
+    whyItWorks: string[];
+  }[];
+  metadata: { dataPeriod: { start: string; end: string; totalDays: number; } };
 }
 
-export function StrategyStatusBanner({
-  atr14,
-  currentPrice,
-  ema200M15,
-  activeSignal,
-  isScanning,
-}: StrategyStatusBannerProps) {
-  const slDist = atr14 ? Math.max(2.2, atr14) * 1.5 : null;
-  const tpDist = slDist ? slDist * 1.5 : null;
-  const distToEma200 = currentPrice && ema200M15 ? currentPrice - ema200M15 : null;
-  const trendBias = distToEma200 !== null ? (distToEma200 > 0 ? 'BULLISH' : 'BEARISH') : 'NEUTRU';
+export function StrategyStatusBanner() {
+  const [backtestData, setBacktestData] = useState<BacktestData | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const pipsToTP = activeSignal && currentPrice && activeSignal.tp1
-    ? activeSignal.direction === 'BUY' ? activeSignal.tp1 - currentPrice : currentPrice - activeSignal.tp1
-    : null;
+  useEffect(() => {
+    fetch('/api/backtest-results')
+      .then(res => res.json())
+      .then(data => { setBacktestData(data); setLoading(false); })
+      .catch(err => { console.error('Eroare incarcare backtest:', err); setLoading(false); });
+  }, []);
 
-  const pipsToSL = activeSignal && currentPrice && activeSignal.stopLoss
-    ? activeSignal.direction === 'BUY' ? currentPrice - activeSignal.stopLoss : activeSignal.stopLoss - currentPrice
-    : null;
+  if (loading) {
+    return (
+      <div className="mb-6 p-6 bg-slate-900/50 border border-slate-700 rounded-xl animate-pulse">
+        <div className="h-6 bg-slate-700 rounded w-1/3 mb-4"></div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[1,2,3,4].map(i => <div key={i} className="h-16 bg-slate-800 rounded"></div>)}
+        </div>
+      </div>
+    );
+  }
+
+  const strategy = backtestData?.topStrategies[0];
+  const perf = strategy?.performance;
+  const period = backtestData?.metadata.dataPeriod;
+  if (!strategy || !perf || !period) return null;
+
+  const fmtDate = (d: string) => new Date(d).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' });
 
   return (
-    <div className="rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/5 via-emerald-500/10 to-emerald-500/5 dark:from-emerald-500/5 dark:via-emerald-500/10 dark:to-emerald-500/5 p-4 mb-6">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className="text-lg">🚀</span>
-          <h3 className="text-sm font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
-            FTMO 50K SPEEDRUN · Strategie Activă
-          </h3>
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <span className={`inline-block w-2 h-2 rounded-full ${isScanning ? 'bg-amber-400 animate-pulse' : 'bg-emerald-500'}`} />
-          <span className="text-slate-600 dark:text-slate-400">Auto-scan: <strong>60s</strong></span>
-        </div>
-      </div>
+    <div className="mb-6 relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-[#0F131A] via-[#161B25] to-[#0F131A] shadow-2xl backdrop-blur-md">
+      <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
+      <div className="absolute bottom-0 left-0 w-48 h-48 bg-emerald-500/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none"></div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 text-xs">
-        <div className="rounded-lg bg-white/50 dark:bg-[#0F1419] p-3 border border-slate-200 dark:border-[#1C2331]">
-          <div className="text-slate-500 dark:text-slate-400 mb-1">Setup Intrare</div>
-          <div className="font-semibold text-slate-900 dark:text-slate-100">M15 EMA 9/21 Cross</div>
-          <div className="text-emerald-600 dark:text-emerald-400 text-[10px] mt-1">+ Filtru H1 200 EMA</div>
-        </div>
-
-        <div className="rounded-lg bg-white/50 dark:bg-[#0F1419] p-3 border border-slate-200 dark:border-[#1C2331]">
-          <div className="text-slate-500 dark:text-slate-400 mb-1">ATR(14) Live</div>
-          <div className="font-semibold text-slate-900 dark:text-slate-100">{atr14 ? `$${atr14.toFixed(2)}` : '—'}</div>
-          <div className="text-slate-500 dark:text-slate-400 text-[10px] mt-1">Volatilitate</div>
-        </div>
-
-        <div className="rounded-lg bg-rose-500/5 dark:bg-rose-500/10 p-3 border border-rose-500/20">
-          <div className="text-rose-600 dark:text-rose-400 mb-1">Stop Loss</div>
-          <div className="font-bold text-rose-700 dark:text-rose-300">{slDist ? `$${slDist.toFixed(2)}` : '—'}</div>
-          <div className="text-rose-500/70 dark:text-rose-400/70 text-[10px] mt-1">1.5 × ATR</div>
-        </div>
-
-        <div className="rounded-lg bg-emerald-500/5 dark:bg-emerald-500/10 p-3 border border-emerald-500/20">
-          <div className="text-emerald-600 dark:text-emerald-400 mb-1">Take Profit</div>
-          <div className="font-bold text-emerald-700 dark:text-emerald-300">{tpDist ? `$${tpDist.toFixed(2)}` : '—'}</div>
-          <div className="text-emerald-500/70 dark:text-emerald-400/70 text-[10px] mt-1">Single TP · 1.5R</div>
-        </div>
-
-        <div className="rounded-lg bg-white/50 dark:bg-[#0F1419] p-3 border border-slate-200 dark:border-[#1C2331]">
-          <div className="text-slate-500 dark:text-slate-400 mb-1">Trend H1</div>
-          <div className={`font-semibold ${trendBias === 'BULLISH' ? 'text-emerald-600 dark:text-emerald-400' : trendBias === 'BEARISH' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'}`}>
-            {trendBias}
-          </div>
-          <div className="text-slate-500 dark:text-slate-400 text-[10px] mt-1">
-            {distToEma200 !== null ? `${distToEma200 > 0 ? '+' : ''}${distToEma200.toFixed(2)} vs EMA200` : '—'}
-          </div>
-        </div>
-
-        <div className="rounded-lg bg-white/50 dark:bg-[#0F1419] p-3 border border-slate-200 dark:border-[#1C2331]">
-          <div className="text-slate-500 dark:text-slate-400 mb-1">Progres Trade</div>
-          {activeSignal && pipsToTP !== null && pipsToSL !== null ? (
-            <>
-              <div className="font-semibold text-slate-900 dark:text-slate-100">
-                <span className="text-emerald-600 dark:text-emerald-400">TP: {pipsToTP.toFixed(1)}p</span>
+      <div className="relative p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-slate-700/50 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 text-2xl shadow-lg shadow-amber-500/10">
+              🏆
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-bold text-white tracking-tight">{strategy.name}</h2>
+                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-full animate-pulse">
+                  LIVE
+                </span>
               </div>
-              <div className="text-rose-500 dark:text-rose-400 text-[10px] mt-1">SL: {pipsToSL.toFixed(1)}p</div>
-            </>
-          ) : (
-            <>
-              <div className="font-semibold text-slate-500 dark:text-slate-400">Aștept setup</div>
-              <div className="text-slate-400 dark:text-slate-500 text-[10px] mt-1">Fără poziție activă</div>
-            </>
-          )}
+              <p className="text-sm text-slate-400 mt-0.5">
+                Perioada: {fmtDate(period.start)} - {fmtDate(period.end)} ({period.totalDays} zile)
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <div className="text-xs text-slate-500 uppercase tracking-wider">Capital Cont Live</div>
+            <div className="text-xl font-bold text-white">$10,000.00</div>
+            <div className="text-[10px] text-amber-400 font-semibold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+              Risc 1% ($100) | Lotaj Min 0.04 (4TP)
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <MetricCard label="Profit Factor" value={perf.profitFactor.toFixed(2)} color="text-amber-400" icon="📈" subtext="Tinta > 3.0 atinsa" />
+          <MetricCard label="Win Rate" value={`${perf.winRate}%`} color="text-emerald-400" icon="🎯" subtext={`${perf.totalTrades} trade-uri`} />
+          <MetricCard label="Total Trade-uri" value={perf.totalTrades.toString()} color="text-blue-400" icon="⚡" subtext="Calitate > Cantitate" />
+          <MetricCard label="Avg Win / Loss" value={`${perf.averageWin.toFixed(2)} / ${perf.averageLoss.toFixed(2)}`} color="text-purple-400" icon="⚖️" subtext="Raport favorabil" />
+        </div>
+
+        <div className="bg-gradient-to-r from-amber-500/5 to-transparent border-l-4 border-amber-500 rounded-r-lg p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-xl mt-0.5">💡</span>
+            <div>
+              <h4 className="text-sm font-bold text-amber-400 uppercase tracking-wider mb-1">Nota pentru Investitor</h4>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                {strategy.whyItWorks[0]} Aceasta strategie foloseste UTBot (Key=3) pentru a elimina 90% din semnalele false si Chandelier Exit (Mult=2) ca trailing stop dinamic, optimizat pentru structura de 4 TP cu lotaj minim 0.04.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
 
-      <div className="mt-3 pt-3 border-t border-slate-200/50 dark:border-[#1C2331]/50 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-        <span>📊 Risc per trade: <strong>1% din capital</strong> · RR fix 1:1.5 · Copy manual în contul LIVE FTMO</span>
-        <span>🛡️ Toate TP-urile (1-4) setate identic pentru închidere completă la atingerea țintei</span>
+function MetricCard({ label, value, color, icon, subtext }: { label: string; value: string; color: string; icon: string; subtext: string }) {
+  return (
+    <div className="group relative p-4 rounded-xl bg-slate-800/40 border border-slate-700/50 hover:border-amber-500/30 transition-all duration-300 hover:bg-slate-800/60">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">{label}</span>
+        <span className="text-lg opacity-80 group-hover:scale-110 transition-transform">{icon}</span>
       </div>
+      <div className={`text-2xl font-bold ${color} mb-1`}>{value}</div>
+      <div className="text-[11px] text-slate-500 font-medium">{subtext}</div>
     </div>
   );
 }

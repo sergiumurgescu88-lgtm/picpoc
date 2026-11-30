@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { TerminalStateStore } from '../services/stateStore.js';
 import { Request, Response, Router } from 'express';
 import { z } from 'zod';
@@ -513,6 +515,33 @@ export function createApiRouter(
     }
   });
 
+
+
+  // COT Report endpoint
+  router.get('/market/cot', async (_req: Request, res: Response) => {
+    try {
+      const { cotService } = await import('../services/cotService.js');
+      const gold = await cotService.getGoldCOT();
+      const silver = await cotService.getSilverCOT();
+      res.json({ gold, silver, timestamp: Date.now() });
+    } catch (error) {
+      console.error('[API] COT endpoint error:', error);
+      res.status(500).json({ error: 'Failed to fetch COT data' });
+    }
+  });
+
+  // Backtest Results endpoint pentru dashboard
+  router.get('/backtest-results', (_req: Request, res: Response) => {
+    try {
+      const filePath = path.join(process.cwd(), 'server/data/backtest-results.json');
+      const rawData = fs.readFileSync(filePath, 'utf8');
+      const data = JSON.parse(rawData);
+      res.json(data);
+    } catch (error) {
+      console.error('[API] Backtest results error:', error);
+      res.status(500).json({ error: 'Failed to load backtest results' });
+    }
+  });
+
   return router;
 }
-
